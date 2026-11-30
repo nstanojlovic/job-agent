@@ -23,6 +23,10 @@ class JobListing extends Model
         'remoteok' => 'RemoteOK',
         'weworkremotely' => 'We Work Remotely',
         'wordpress-jobs' => 'WordPress Jobs',
+        'justjoinit' => 'Just Join IT',
+        'larajobs' => 'LaraJobs',
+        'himalayas' => 'Himalayas',
+        'jobicy' => 'Jobicy',
     ];
 
     protected function casts(): array

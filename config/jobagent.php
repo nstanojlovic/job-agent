@@ -15,7 +15,7 @@ return [
 
     'user_agent' => env('JOBAGENT_USER_AGENT', 'job-agent/1.0 (personal job search)'),
 
-    // Used for API searches (Remotive) ...
+    // Used for API searches (Remotive, Himalayas, Jobicy) ...
     'search_terms' => ['wordpress', 'php', 'laravel', 'woocommerce'],
 
     // ... and as a cheap pre-filter before anything is sent to Claude.
@@ -31,6 +31,24 @@ return [
         'wordpress-jobs' => [
             'https://jobs.wordpress.net/feed/',
         ],
+    ],
+
+    /*
+    | justjoin.it listing pages to read (first page only, newest first).
+    | Offers there are remote within Poland or worldwide; Claude checks
+    | the language and location requirements of each one.
+    */
+    'justjoinit' => [
+        'listings' => [
+            'https://justjoin.it/job-offers/remote/php',
+        ],
+        // Pause between offer-page requests, to stay polite.
+        'delay_ms' => 500,
+    ],
+
+    // Himalayas search: pages of 20 results per search term.
+    'himalayas' => [
+        'pages' => 2,
     ],
 
     // Jobs older than this are ignored.
@@ -56,7 +74,7 @@ return [
         'SDF Systems', 'Teamcubate', 'Smart Working', 'Proxify', 'TalentCross',
         'Speedline Hub', 'Toptal', 'Turing', 'Andela', 'Arc', 'Lemon.io',
         'TechBiz Global', 'KDCI', 'Upvanta', 'HumanIT', 'Bet On Talent',
-        'ENI-ONE', 'Heads Talent Solutions', 'Jobgether',
+        'ENI-ONE', 'Heads Talent Solutions', 'Jobgether', 'JobLeads', 'Antal',
     ],
 
 ];

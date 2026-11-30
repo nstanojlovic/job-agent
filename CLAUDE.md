@@ -17,8 +17,8 @@ Laravel 13, Filament 5, Livewire 4, PHP 8.5 on the server. Claude API via Larave
 
 ## How it works
 
-- `php artisan jobs:fetch` (scheduled daily 08:00 Europe/Belgrade in `routes/console.php`):
-  1. Sources in `app/JobSources/` behind the `JobSource` interface: Remotive API, RemoteOK API, We Work Remotely RSS, jobs.wordpress.net RSS (`RssSource`). A failing source is logged and skipped.
+- `php artisan jobs:fetch` (scheduled daily 08:07 Europe/Belgrade in `routes/console.php`):
+  1. Sources in `app/JobSources/` behind the `JobSource` interface: Remotive API, RemoteOK API, We Work Remotely RSS, jobs.wordpress.net RSS (`RssSource`), justjoin.it (`JustJoinItSource`: no public API and robots.txt disallows `/api/`, so it reads the JSON that the listing pages embed via `NextFlight`, then opens each *new* offer page once for description + required languages), LaraJobs RSS (`LaraJobsSource`, `job:` namespace, empty descriptions), Himalayas search API, Jobicy API (asks for runs not at minute 00, hence 08:07). A failing source is logged and skipped.
   2. Cheap keyword + age pre-filter (`config/jobagent.php`: `keywords`, `max_age_days`).
   3. `JobScreener` → Claude Haiku via forced tool use (`record_assessment`): verdict `match|agency|language|location|irrelevant`, score 0–100, reason. Non-matches are auto-hidden.
 - `CoverLetterWriter` → Claude Sonnet, grounded only in the CV file.
@@ -46,6 +46,7 @@ Inline CSS, Bricolage Grotesque (Bunny Fonts). Tokens `--paper`, `--ink`, `--sla
 
 - RemoteOK often returns 0 relevant jobs (its API only returns the latest ~100 postings).
 - Profile states pay floor in monthly and yearly/USD equivalents because Haiku once got salary math wrong.
+- justjoin.it: only page 1 of each listing URL is readable (pagination is via the API), so keep listing URLs narrow (e.g. `remote/php`). Many offers are Polish-only; the screener's `language` verdict handles those. If the site changes its Next.js markup, the source will return 0 jobs.
 - Ideas: Belgrade job boards (check terms first), a rescreen command, notifications.
 
 ---

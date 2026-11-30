@@ -9,6 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('jobs:fetch')
-    ->dailyAt('08:00')
+    ->dailyAt('08:07')
     ->timezone('Europe/Belgrade')
     ->withoutOverlapping();

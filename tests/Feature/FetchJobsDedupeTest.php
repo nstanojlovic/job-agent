@@ -14,6 +14,10 @@ function fakeSources(array $remotiveJobs): void
         'remoteok.com/*' => Http::response([['legal' => 'notice']]),
         'weworkremotely.com/*' => Http::response($emptyRss),
         'jobs.wordpress.net/*' => Http::response($emptyRss),
+        'justjoin.it/*' => Http::response('<html></html>'),
+        'larajobs.com/*' => Http::response($emptyRss),
+        'himalayas.app/*' => Http::response(['jobs' => []]),
+        'jobicy.com/*' => Http::response(['jobs' => []]),
     ]);
 }
 

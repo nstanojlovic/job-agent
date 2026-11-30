@@ -68,10 +68,10 @@ class JobScreener
             - language: the role requires or prefers any spoken language other than English or
               Serbian, including as "nice to have" or "a plus" (Russian, Ukrainian, German, Polish,
               French, Spanish, Portuguese…). iGaming companies often want Russian: check carefully.
-            - location: the candidate can't take it from Belgrade, Serbia: limited to the US or to
-              any other single country or region that excludes Serbia ("Portugal only", "UK only",
-              "Americas/LATAM time zones", requires US work authorization), or on-site/hybrid
-              outside Belgrade. Remote roles open to Serbia, Europe, EMEA, CET or worldwide are fine.
+            - location: the role is on-site or hybrid outside Belgrade. That is the ONLY location
+              reason to reject. Any fully remote role passes, even if it says "US based", "UK only",
+              "EU only" or names time zones: the candidate applies anyway and lets the employer
+              decide. Mention such a restriction in the notes instead.
             - irrelevant: not a development role, junior or intern level, or the stack doesn't
               overlap with WordPress/PHP/Laravel in a meaningful way.
             - match: none of the above.
@@ -84,7 +84,7 @@ class JobScreener
             - fit: High = WordPress or Laravel focus at the right level and location; Medium = a
               good role with a gap; Low = a stretch.
             - notes: one or two sentences on why it fits and what to check (stack gaps, rate,
-              time zone, whether Serbia is eligible).
+              time zone, any stated country or region restriction).
             Keep the reason to one or two short sentences, naming the deciding factor.
             PROMPT;
     }

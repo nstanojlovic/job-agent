@@ -3,8 +3,12 @@
 namespace App\Console\Commands;
 
 use App\Enums\JobStatus;
+use App\JobSources\HimalayasSource;
 use App\JobSources\JobData;
+use App\JobSources\JobicySource;
 use App\JobSources\JobSource;
+use App\JobSources\JustJoinItSource;
+use App\JobSources\LaraJobsSource;
 use App\JobSources\RemoteOkSource;
 use App\JobSources\RemotiveSource;
 use App\JobSources\RssSource;
@@ -109,6 +113,10 @@ class FetchJobs extends Command
             new RemoteOkSource,
             new RssSource('weworkremotely', $feeds['weworkremotely'], titleHasCompany: true),
             new RssSource('wordpress-jobs', $feeds['wordpress-jobs']),
+            new JustJoinItSource,
+            new LaraJobsSource,
+            new HimalayasSource,
+            new JobicySource,
         ];
     }
 
@@ -162,8 +170,8 @@ class FetchJobs extends Command
             return false;
         }
 
-        // jobs.wordpress.net is WordPress-only by definition.
-        if ($job->source === 'wordpress-jobs') {
+        // jobs.wordpress.net and LaraJobs only list WordPress / Laravel jobs.
+        if (in_array($job->source, ['wordpress-jobs', 'larajobs'], true)) {
             return true;
         }
 
