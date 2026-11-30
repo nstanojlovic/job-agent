@@ -51,7 +51,21 @@ return [
         'pages' => 2,
     ],
 
-    // Jobs older than this are ignored.
+    /*
+    | Careers boards of the companies in the Companies section. Their boards
+    | list every department, so only titles with one of the general keywords
+    | above, or one of these, go on to Claude. iGaming companies often call a
+    | WordPress role "Web Developer" or "Full Stack Developer".
+    */
+    'company_boards' => [
+        'extra_title_keywords' => [
+            'web developer', 'website developer', 'full stack', 'full-stack', 'fullstack',
+            'back end', 'back-end', 'backend', 'cms', 'technical seo', 'web engineer',
+        ],
+    ],
+
+    // Jobs older than this are ignored (except on company careers boards).
+
     'max_age_days' => 21,
 
     /*

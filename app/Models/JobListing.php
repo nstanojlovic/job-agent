@@ -27,6 +27,7 @@ class JobListing extends Model
         'larajobs' => 'LaraJobs',
         'himalayas' => 'Himalayas',
         'jobicy' => 'Jobicy',
+        'company-boards' => 'Company careers',
     ];
 
     protected function casts(): array

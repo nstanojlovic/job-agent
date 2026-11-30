@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\JobStatus;
+use App\JobSources\CompanyBoardsSource;
 use App\JobSources\HimalayasSource;
 use App\JobSources\JobData;
 use App\JobSources\JobicySource;
@@ -117,6 +118,7 @@ class FetchJobs extends Command
             new LaraJobsSource,
             new HimalayasSource,
             new JobicySource,
+            new CompanyBoardsSource,
         ];
     }
 
@@ -166,6 +168,14 @@ class FetchJobs extends Command
     /** Cheap keyword + age filter, so Claude only sees plausible jobs. */
     private function isRelevant(JobData $job): bool
     {
+        // A posting still on a company's own careers page is still open, however old.
+        if ($job->source === 'company-boards') {
+            return Str::contains(Str::lower($job->title), [
+                ...config('jobagent.keywords'),
+                ...config('jobagent.company_boards.extra_title_keywords', []),
+            ]);
+        }
+
         if ($job->postedAt && $job->postedAt->lt(now()->subDays(config('jobagent.max_age_days')))) {
             return false;
         }

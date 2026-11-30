@@ -21,7 +21,9 @@ Laravel 13, Filament 5, Livewire 4, PHP 8.5 on the server. Claude API via Larave
   1. Sources in `app/JobSources/` behind the `JobSource` interface: Remotive API, RemoteOK API, We Work Remotely RSS, jobs.wordpress.net RSS (`RssSource`), justjoin.it (`JustJoinItSource`: no public API and robots.txt disallows `/api/`, so it reads the JSON that the listing pages embed via `NextFlight`, then opens each *new* offer page once for description + required languages), LaraJobs RSS (`LaraJobsSource`, `job:` namespace, empty descriptions), Himalayas search API, Jobicy API (asks for runs not at minute 00, hence 08:07). A failing source is logged and skipped.
   2. Cheap keyword + age pre-filter (`config/jobagent.php`: `keywords`, `max_age_days`).
   3. `JobScreener` → Claude Haiku via forced tool use (`record_assessment`): verdict `match|agency|language|location|irrelevant`, score 0–100, reason. Non-matches are auto-hidden.
+  Also `CompanyBoardsSource`: reads the public job feeds (Greenhouse, Greenhouse EU, Lever, Workable, SmartRecruiters, Ashby, Recruitee, Personio) of every company in the Companies section that has `careers_board` + `careers_board_slug`. Saves `board_open_jobs` / `board_error` / `board_checked_at` on each company; one broken board doesn't stop the others. Its jobs skip the age filter (still open = still relevant) and are kept only if the *title* matches `keywords` or `company_boards.extra_title_keywords`.
 - `CoverLetterWriter` → Claude Sonnet, grounded only in the CV file.
+- Companies section (`app/Filament/Resources/Companies/`, model `Company`): iGaming / affiliate companies to approach directly. Outreach status (`OutreachStatus`), marking one emailed sets `contacted_on` and `follow_up_on` (+10 days); due follow-ups show as a red nav badge and a tab. `OutreachWriter` → Claude Sonnet drafts a speculative email (subject + body) from the CV and the company's `about`/`notes`; "Open in mail app" is a `mailto:` link, sending stays manual. Seed/refresh the list with `php artisan db:seed --class=CompanySeeder` (from `database/seeders/data/igaming-companies.csv`; matches by name, only fills empty fields, never touches outreach fields). Companies are private: never on the landing page.
 - Filament resource `app/Filament/Resources/JobListings/`: list sorted by fit, inline status, View page with "Draft cover letter" / "Mark applied".
 - Public landing page `resources/views/landing.blade.php` + `app/Support/FunnelStats.php`: aggregate counts only (cached 10 min). Never expose titles, companies or application statuses.
 
@@ -47,6 +49,7 @@ Inline CSS, Bricolage Grotesque (Bunny Fonts). Tokens `--paper`, `--ink`, `--sla
 - RemoteOK often returns 0 relevant jobs (its API only returns the latest ~100 postings).
 - Profile states pay floor in monthly and yearly/USD equivalents because Haiku once got salary math wrong.
 - justjoin.it: only page 1 of each listing URL is readable (pagination is via the API), so keep listing URLs narrow (e.g. `remote/php`). Many offers are Polish-only; the screener's `language` verdict handles those. If the site changes its Next.js markup, the source will return 0 jobs.
+- Company boards: slugs in the seed CSV were taken from public job URLs but not all were tested against the APIs; a wrong one shows as "Board error" on the company. Teamtailor, Jobvite and Rippling have no public feed, so those companies are tracked without auto-checks.
 - Ideas: Belgrade job boards (check terms first), a rescreen command, notifications.
 
 ---
