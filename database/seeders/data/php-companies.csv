@@ -1,0 +1,16 @@
+name,type,headquarters,remote_policy,website,careers_url,careers_board,careers_board_slug,about
+Kinsta,product,United States,remote,https://kinsta.com,https://jobs.lever.co/kinsta,lever,kinsta,Managed WordPress host. Its marketing-tech team has hired WordPress developers for its own site.
+Syde,studio,Germany,remote,https://syde.com,https://syde.jobs.personio.de,personio,syde,Enterprise WordPress agency (formerly Inpsyde) with its own remote team. Has hired Senior WordPress Engineers for CET-compatible time zones.
+XWP,studio,Australia,remote,https://xwp.co,https://ats.rippling.com/xwp/jobs,rippling,xwp,Enterprise WordPress agency building for its own clients. Runs a freelance pool of senior WordPress engineers.
+Hospitable,product,,remote,https://hospitable.com,https://apply.workable.com/hospitable,workable,hospitable,Short-term rental software built on Laravel. Has hired Laravel product engineers in any country.
+Fever,product,Spain,unknown,https://feverup.com,https://job-boards.greenhouse.io/feverup,greenhouse,feverup,"Live-events platform. Has hired PHP / WordPress developers and PHP engineers, listed for Spain and Argentina."
+Newsweek,product,United States,remote,https://www.newsweek.com,https://job-boards.greenhouse.io/newsweek,greenhouse,newsweek,News publisher on WordPress VIP. Backend roles are remote but listed per country.
+Hostaway,product,,remote,https://www.hostaway.com,https://careers.hostaway.com,recruitee,hostaway,Vacation-rental software. Has hired PHP / Go backend engineers across EMEA.
+MailerLite,product,Lithuania,remote,https://www.mailerlite.com,https://mailerlite.recruitee.com,recruitee,mailerlite,"Email marketing product on Laravel and Vue, with its own WordPress plugins. Remote in Europe."
+Planner 5D,product,Lithuania,remote,https://planner5d.com,https://jobs.lever.co/planner5d,lever,planner5d,"Home design product. Has hired senior PHP developers, with Belgrade among the listed cities."
+Chess.com,product,United States,remote,https://www.chess.com,https://ats.rippling.com/chess/jobs,rippling,chess,Chess platform on PHP / Symfony and Vue. Fully remote.
+Buffer,product,United States,remote,https://buffer.com,https://jobs.ashbyhq.com/buffer,ashby,buffer,Social media scheduling product. Fully remote.
+Wikimedia Foundation,product,United States,remote,https://wikimediafoundation.org,https://job-boards.greenhouse.io/wikimedia,greenhouse,wikimedia,"Runs Wikipedia on MediaWiki, which is written in PHP."
+Pantheon,product,United States,unknown,https://pantheon.io,https://job-boards.greenhouse.io/pantheon,greenhouse,pantheon,WordPress and Drupal hosting platform.
+GoDaddy,product,United States,hybrid,https://www.godaddy.com,https://careers.godaddy.com,greenhouse,godaddy,Hosting and managed WordPress. Has an office in Belgrade and lists remote roles in Serbia.
+ShipMonk,product,,unknown,https://www.shipmonk.com,https://job-boards.greenhouse.io/shipmonk,greenhouse,shipmonk,Order-fulfilment platform. Hires PHP developers in Prague.

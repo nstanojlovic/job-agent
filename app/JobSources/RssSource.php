@@ -7,18 +7,25 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SimpleXMLElement;
+use Throwable;
 
 /**
- * Generic RSS source, used for We Work Remotely and jobs.wordpress.net.
- * Each configured feed URL is read and its <item>s become jobs.
+ * Generic RSS source, used for We Work Remotely, jobs.wordpress.net and
+ * Real Work From Anywhere. Each configured feed URL is read and its <item>s
+ * become jobs. One broken feed doesn't stop the source's other feeds.
  */
 class RssSource implements JobSource
 {
-    /** @param list<string> $feeds */
+    /**
+     * @param  list<string>  $feeds
+     * @param  ?string  $titlePattern  Regex with `title` and `company` groups, for feeds that put both in <title>.
+     * @param  ?string  $defaultLocation  Used when the feed has no <region>.
+     */
     public function __construct(
         private readonly string $name,
         private readonly array $feeds,
-        private readonly bool $titleHasCompany = false,
+        private readonly ?string $titlePattern = null,
+        private readonly ?string $defaultLocation = null,
     ) {}
 
     public function name(): string
@@ -28,8 +35,25 @@ class RssSource implements JobSource
 
     public function fetch(): Collection
     {
-        return collect($this->feeds)
-            ->flatMap(fn (string $feed) => $this->items($feed))
+        $failures = [];
+
+        $jobs = collect($this->feeds)->flatMap(function (string $feed) use (&$failures) {
+            try {
+                return $this->items($feed);
+            } catch (Throwable $e) {
+                $failures[] = $e;
+
+                return [];
+            }
+        });
+
+        if ($failures !== [] && count($failures) === count($this->feeds)) {
+            throw $failures[0];
+        }
+
+        array_walk($failures, fn (Throwable $e) => report($e));
+
+        return $jobs
             ->unique(fn (JobData $job) => $job->externalId)
             ->values();
     }
@@ -56,9 +80,8 @@ class RssSource implements JobSource
             $title = trim((string) $item->title);
             $company = null;
 
-            // WWR titles look like "Company Name: Job Title"
-            if ($this->titleHasCompany && str_contains($title, ': ')) {
-                [$company, $title] = explode(': ', $title, 2);
+            if ($this->titlePattern !== null && preg_match($this->titlePattern, $title, $match)) {
+                [$company, $title] = [trim($match['company']), trim($match['title'])];
             }
 
             $tags = [];
@@ -77,7 +100,7 @@ class RssSource implements JobSource
                 url: $link,
                 title: $title,
                 company: $company,
-                location: trim((string) $item->region) ?: null,
+                location: trim((string) $item->region) ?: $this->defaultLocation,
                 tags: $tags,
                 description: (string) $item->description,
                 postedAt: $pubDate !== '' ? CarbonImmutable::parse($pubDate) : null,

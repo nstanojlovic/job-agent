@@ -20,17 +20,35 @@ return [
 
     // ... and as a cheap pre-filter before anything is sent to Claude.
     // A job is kept if its title or tags contain one of these, or its
-    // description mentions WordPress.
-    'keywords' => ['wordpress', 'woocommerce', 'gutenberg', 'php', 'laravel', 'wp '],
+    // description has one of `description_keywords`.
+    'keywords' => [
+        'wordpress', 'word press', 'woocommerce', 'gutenberg', 'php', 'laravel', 'wp ',
+        'technical seo', 'web performance',
+    ],
+    'description_keywords' => ['wordpress', 'laravel'],
 
     'feeds' => [
         'weworkremotely' => [
+            'https://weworkremotely.com/remote-jobs.rss',
+            'https://weworkremotely.com/categories/remote-front-end-programming-jobs.rss',
             'https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss',
             'https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss',
         ],
         'wordpress-jobs' => [
             'https://jobs.wordpress.net/feed/',
         ],
+        'realworkfromanywhere' => [
+            'https://www.realworkfromanywhere.com/rss.xml',
+        ],
+        // Ukrainian board. Only remote jobs are kept, and Claude drops the ones that need Ukrainian.
+        'dou' => [
+            'https://jobs.dou.ua/vacancies/feeds/?category=PHP',
+        ],
+    ],
+
+    // Read on top of RemoteOK's main feed, which only has the latest ~100 jobs.
+    'remoteok' => [
+        'tags' => ['wordpress', 'php'],
     ],
 
     /*
@@ -41,32 +59,58 @@ return [
     'justjoinit' => [
         'listings' => [
             'https://justjoin.it/job-offers/remote/php',
+            'https://justjoin.it/job-offers/remote?keyword=wordpress',
+            'https://justjoin.it/job-offers/remote?keyword=laravel',
         ],
         // Pause between offer-page requests, to stay polite.
         'delay_ms' => 500,
     ],
 
-    // Himalayas search: pages of 20 results per search term.
+    // Himalayas searches, each run once per search term (20 results a page).
+    // Jobs open to Serbia first, then the newest from any country.
     'himalayas' => [
-        'pages' => 2,
+        'searches' => [
+            ['country' => 'Serbia', 'pages' => 3],
+            ['country' => null, 'pages' => 1],
+        ],
     ],
 
     /*
     | Careers boards of the companies in the Companies section. Their boards
     | list every department, so only titles with one of the general keywords
     | above, or one of these, go on to Claude. iGaming companies often call a
-    | WordPress role "Web Developer" or "Full Stack Developer".
+    | WordPress role "Web Developer" or "Full Stack Developer". A generic title
+    | also needs PHP, WordPress or Laravel in its description.
     */
     'company_boards' => [
-        'extra_title_keywords' => [
-            'web developer', 'website developer', 'full stack', 'full-stack', 'fullstack',
-            'back end', 'back-end', 'backend', 'cms', 'technical seo', 'web engineer',
+        'title_keywords' => ['web developer', 'website developer', 'web engineer', 'cms'],
+        'generic_title_keywords' => [
+            'full stack', 'full-stack', 'fullstack', 'back end', 'back-end', 'backend',
+            'software engineer', 'software developer', 'product engineer',
+        ],
+    ],
+
+    /*
+    | Claude with web search, for places without a feed: HelloWorld, Infostud,
+    | Joberty, Wellfound, Remote Rocketship and companies' own careers pages.
+    | Off by default because it uses API credit: web searches are billed per
+    | search on top of tokens. `max_searches` caps one run.
+    */
+    'web_search' => [
+        'enabled' => (bool) env('JOBAGENT_WEB_SEARCH', false),
+        'model' => env('JOBAGENT_WEB_SEARCH_MODEL', env('JOBAGENT_WRITING_MODEL', 'claude-sonnet-5-5')),
+        'max_searches' => (int) env('JOBAGENT_WEB_SEARCH_MAX', 12),
+        'places' => [
+            'helloworld.rs', 'poslovi.infostud.com', 'joberty.com', 'remoterocketship.com (Serbia, Europe)',
+            'wellfound.com', 'trulyremotework.com', 'larajobs.com', 'LinkedIn job posts',
+            'careers pages of WordPress product companies, plugin and theme makers and hosts',
+            'careers pages of iGaming, affiliate and media companies (Belgrade, Malta, remote)',
+            'job pages on jobs.lever.co, ats.rippling.com, teamtailor.com, personio.com, recruitee.com, ashbyhq.com',
         ],
     ],
 
     // Jobs older than this are ignored (except on company careers boards).
-
-    'max_age_days' => 21,
+    'max_age_days' => 30,
 
     /*
     | Who Claude is screening for, and your CV for cover letters.

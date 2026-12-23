@@ -7,8 +7,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 
 /**
- * RemoteOK JSON API. The first element of the response is a legal notice,
- * not a job. They ask that you link back to the job URL, which we do.
+ * RemoteOK JSON API. The main feed only has the latest ~100 postings, so the
+ * configured tags are read too. The first element of each response is a legal
+ * notice, not a job. They ask that you link back to the job URL, which we do.
  */
 class RemoteOkSource implements JobSource
 {
@@ -19,14 +20,14 @@ class RemoteOkSource implements JobSource
 
     public function fetch(): Collection
     {
-        $jobs = Http::timeout(30)
-            ->withUserAgent(config('jobagent.user_agent'))
-            ->get('https://remoteok.com/api')
-            ->throw()
-            ->json();
-
-        return collect($jobs)
+        return collect([null, ...config('jobagent.remoteok.tags', [])])
+            ->flatMap(fn (?string $tag) => Http::timeout(30)
+                ->withUserAgent(config('jobagent.user_agent'))
+                ->get('https://remoteok.com/api', array_filter(['tags' => $tag]))
+                ->throw()
+                ->json() ?? [])
             ->filter(fn ($job) => is_array($job) && isset($job['id'], $job['position']))
+            ->unique('id')
             ->map(fn (array $job) => new JobData(
                 source: $this->name(),
                 externalId: (string) $job['id'],

@@ -1,8 +1,11 @@
 <?php
 
+use App\JobSources\DouSource;
 use App\JobSources\HimalayasSource;
 use App\JobSources\JobicySource;
 use App\JobSources\LaraJobsSource;
+use App\JobSources\RssSource;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 it('reads LaraJobs items including the job: namespace fields', function () {
@@ -39,7 +42,7 @@ it('reads LaraJobs items including the job: namespace fields', function () {
 });
 
 it('searches Himalayas per term and page and drops duplicates', function () {
-    config(['jobagent.search_terms' => ['wordpress', 'php'], 'jobagent.himalayas.pages' => 2]);
+    config(['jobagent.search_terms' => ['wordpress', 'php'], 'jobagent.himalayas.searches' => [['country' => 'Serbia', 'pages' => 1], ['country' => null, 'pages' => 1]]]);
 
     $job = [
         'guid' => 'https://himalayas.app/companies/acme/jobs/wordpress-developer',
@@ -90,3 +93,58 @@ it('asks Jobicy for all search terms in one request', function () {
         ->and($job->salary)->toBeNull()
         ->and($job->tags)->toBe(['Engineering', 'full-time', 'Senior']);
 });
+
+it('keeps Serbia visible in long Himalayas country lists', function () {
+    config(['jobagent.search_terms' => ['php'], 'jobagent.himalayas.searches' => [['country' => 'Serbia', 'pages' => 1]]]);
+
+    Http::fake(['himalayas.app/*' => Http::response(['jobs' => [[
+        'guid' => 'https://himalayas.app/j/1', 'title' => 'PHP Developer', 'companyName' => 'Acme',
+        'locationRestrictions' => ['Albania', 'Austria', 'Serbia'], 'expiryDate' => 1799000000,
+    ]]])]);
+
+    $job = (new HimalayasSource)->fetch()->sole();
+
+    Http::assertSent(fn ($request) => $request['country'] === 'Serbia' && $request['q'] === 'php');
+    expect($job->location)->toBe('Remote: Serbia and 2 more')
+        ->and($job->applyBy->year)->toBe(2027);
+});
+
+it('keeps only the remote DOU jobs and splits their titles', function () {
+    Http::fake(['jobs.dou.ua/*' => Http::response(<<<'XML'
+        <?xml version="1.0" encoding="utf-8"?>
+        <rss version="2.0"><channel>
+          <item>
+            <title>WordPress Developer, Site Care Specialist в Serious Software, до&amp;nbsp;$2900, віддалено</title>
+            <link>https://jobs.dou.ua/companies/serious-software/vacancies/380030/?utm_source=jobsrss</link>
+            <description>&lt;p&gt;A US agency&lt;/p&gt;</description>
+            <pubDate>Tue, 22 Dec 2026 12:33:30 +0200</pubDate>
+            <guid>https://jobs.dou.ua/companies/serious-software/vacancies/380030/?1797935610</guid>
+          </item>
+          <item>
+            <title>PHP Developer в Corefy, Київ</title>
+            <link>https://jobs.dou.ua/companies/corefy/vacancies/383361/</link>
+          </item>
+        </channel></rss>
+        XML)]);
+
+    $job = (new DouSource)->fetch()->sole();
+
+    expect($job->title)->toBe('WordPress Developer, Site Care Specialist')
+        ->and($job->company)->toBe('Serious Software')
+        ->and($job->salary)->toBe('up to $2900 / month')
+        ->and($job->externalId)->toBe('https://jobs.dou.ua/companies/serious-software/vacancies/380030/');
+});
+
+it('carries on when one of a source\'s RSS feeds is broken', function () {
+    Http::fake([
+        'feeds.test/broken' => Http::response('oops', 500),
+        'feeds.test/fine' => Http::response('<rss><channel><item><title>Acme: PHP Developer</title><link>https://a.test/1</link></item></channel></rss>'),
+    ]);
+
+    $source = new RssSource('test', ['https://feeds.test/broken', 'https://feeds.test/fine'], '/^(?<company>.+?): (?<title>.+)$/u');
+
+    expect($source->fetch()->sole()->company)->toBe('Acme')
+        ->and($source->fetch()->sole()->title)->toBe('PHP Developer');
+
+    (new RssSource('test', ['https://feeds.test/broken']))->fetch();
+})->throws(RequestException::class);

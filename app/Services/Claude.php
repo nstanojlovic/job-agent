@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -11,7 +12,7 @@ use RuntimeException;
  */
 class Claude
 {
-    public function message(array $payload): array
+    public function message(array $payload, int $timeout = 120): array
     {
         $key = config('jobagent.anthropic.key');
 
@@ -24,9 +25,9 @@ class Claude
                 'x-api-key' => $key,
                 'anthropic-version' => config('jobagent.anthropic.version'),
             ])
-            ->timeout(120)
+            ->timeout($timeout)
             // Retry rate limits (429), overloads (529) and server errors.
-            ->retry(3, 2000, fn ($e) => $e instanceof \Illuminate\Http\Client\RequestException
+            ->retry(3, 2000, fn ($e) => $e instanceof RequestException
                 && in_array($e->response->status(), [429, 500, 502, 503, 529], true))
             ->post('/messages', $payload)
             ->throw()

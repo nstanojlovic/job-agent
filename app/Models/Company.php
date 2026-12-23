@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-/** An iGaming or affiliate company I may approach directly. Private: never shown publicly. */
+/** An iGaming, affiliate or WordPress / PHP company I may approach directly. Private: never shown publicly. */
 class Company extends Model
 {
     /** @use HasFactory<CompanyFactory> */

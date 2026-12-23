@@ -11,7 +11,11 @@ Every morning it collects new WordPress / PHP jobs from several job boards, uses
 ```
 jobs:fetch (daily, 08:00 Belgrade time)
    │
-   ├─ Sources ──► Remotive API · RemoteOK API · We Work Remotely RSS · jobs.wordpress.net RSS
+   ├─ Sources ──► Remotive · RemoteOK · Himalayas · Jobicy · Just Join IT · LaraJobs · DOU
+   │              We Work Remotely · jobs.wordpress.net · Real Work From Anywhere
+   │              Company career pages (Greenhouse, Lever, Workable, Ashby, Recruitee,
+   │              SmartRecruiters, Personio, Teamtailor, Rippling)
+   │              Optional: Claude with web search, for sites without a feed
    │
    ├─ Keyword + age pre-filter (cheap, no AI)
    │
@@ -22,6 +26,9 @@ jobs:fetch (daily, 08:00 Belgrade time)
    ├─ Filament dashboard (private)
    │     sorted by score · status tracking (new → applied → interview)
    │     "Draft cover letter" button → Claude Sonnet, grounded in my CV
+   │
+   ├─ Job board at /tracker (private)
+   │     only the jobs that suit me · search · location, fit and source filters
    │
    └─ Public landing page at /
          live funnel of aggregate counts: how many jobs each check removed
@@ -65,11 +72,16 @@ Run it:
 php artisan jobs:fetch          # collect + screen
 php artisan jobs:fetch --no-ai  # collect only
 php artisan schedule:work       # run the daily schedule locally
+php artisan db:seed --class=CompanySeeder  # add companies whose career pages are read
 ```
 
 Then open `/admin`.
 
 On a server, add Laravel's scheduler cron (`* * * * * php artisan schedule:run`), e.g. via Forge's Scheduler.
+
+## Web search (optional)
+
+Some sites have no feed. With `JOBAGENT_WEB_SEARCH=true`, Claude searches the web once per run and reports openings through a tool call. A link is only kept if the search really returned it and the page is still open. This uses API credit (searches are billed on top of tokens); `JOBAGENT_WEB_SEARCH_MAX` caps the searches per run.
 
 ## Adding a source
 
@@ -77,4 +89,4 @@ Implement `App\JobSources\JobSource` (a `name()` and a `fetch()` that returns `J
 
 ## Credits
 
-Job data comes from [Remotive](https://remotive.com), [RemoteOK](https://remoteok.com), [We Work Remotely](https://weworkremotely.com) and [jobs.wordpress.net](https://jobs.wordpress.net). Every listing links back to the original posting.
+Job data comes from [Remotive](https://remotive.com), [RemoteOK](https://remoteok.com), [We Work Remotely](https://weworkremotely.com), [jobs.wordpress.net](https://jobs.wordpress.net), [Himalayas](https://himalayas.app), [Jobicy](https://jobicy.com), [Just Join IT](https://justjoin.it), [LaraJobs](https://larajobs.com), [DOU](https://jobs.dou.ua) and [Real Work From Anywhere](https://www.realworkfromanywhere.com). Every listing links back to the original posting.

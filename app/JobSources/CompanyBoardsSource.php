@@ -15,7 +15,8 @@ use Throwable;
 
 /**
  * Reads the public job feeds of the companies in the Companies section
- * (Greenhouse, Lever, Workable, SmartRecruiters, Ashby, Recruitee, Personio).
+ * (Greenhouse, Lever, Workable, SmartRecruiters, Ashby, Recruitee, Personio,
+ * Teamtailor, Rippling).
  *
  * Every company is checked on its own: a wrong slug or a feed that's down
  * is saved on that company as `board_error` and the others carry on. The
@@ -72,22 +73,23 @@ class CompanyBoardsSource implements JobSource
         $slug = trim((string) $company->careers_board_slug);
 
         return match ($company->careers_board) {
-            CareersBoard::Greenhouse => $this->greenhouse($company, $slug, 'boards-api.greenhouse.io'),
-            CareersBoard::GreenhouseEu => $this->greenhouse($company, $slug, 'boards-api.eu.greenhouse.io'),
+            CareersBoard::Greenhouse, CareersBoard::GreenhouseEu => $this->greenhouse($company, $slug),
             CareersBoard::Lever => $this->lever($company, $slug),
             CareersBoard::Workable => $this->workable($company, $slug),
             CareersBoard::SmartRecruiters => $this->smartRecruiters($company, $slug),
             CareersBoard::Ashby => $this->ashby($company, $slug),
             CareersBoard::Recruitee => $this->recruitee($company, $slug),
             CareersBoard::Personio => $this->personio($company, $slug),
+            CareersBoard::Teamtailor => $this->teamtailor($company, $slug),
+            CareersBoard::Rippling => $this->rippling($company, $slug),
             default => throw new RuntimeException('No careers board set'),
         };
     }
 
-    /** https://developers.greenhouse.io/job-board.html (EU-hosted boards have their own host). */
-    private function greenhouse(Company $company, string $slug, string $host): Collection
+    /** https://developers.greenhouse.io/job-board.html (EU-hosted boards use the same API host). */
+    private function greenhouse(Company $company, string $slug): Collection
     {
-        return collect($this->json("https://{$host}/v1/boards/{$slug}/jobs", ['content' => 'true'])['jobs'] ?? [])
+        return collect($this->json("https://boards-api.greenhouse.io/v1/boards/{$slug}/jobs", ['content' => 'true'])['jobs'] ?? [])
             ->map(fn (array $job) => $this->job(
                 company: $company,
                 id: $job['id'],
@@ -217,6 +219,57 @@ class CompanyBoardsSource implements JobSource
                     ->implode(''),
                 postedAt: (string) $job->createdAt ?: null,
             ));
+    }
+
+    /** Every Teamtailor careers site has an RSS feed. Locations live in the `tt:` namespace. */
+    private function teamtailor(Company $company, string $slug): Collection
+    {
+        $xml = new SimpleXMLElement(Http::timeout(30)
+            ->withUserAgent(config('jobagent.user_agent'))
+            ->get("https://{$slug}.teamtailor.com/jobs.rss")
+            ->throw()
+            ->body(), LIBXML_NOCDATA);
+
+        return collect($xml->xpath('//item') ?: [])
+            ->map(function (SimpleXMLElement $job) use ($company) {
+                $details = $job->children('https://teamtailor.com/locations');
+                $places = collect($details->locations->location ?? [])
+                    ->map(fn (SimpleXMLElement $place) => implode(', ', array_filter([(string) $place->city, (string) $place->country])))
+                    ->filter()
+                    ->unique()
+                    ->implode(' / ');
+
+                return $this->job(
+                    company: $company,
+                    id: (string) $job->guid ?: (string) $job->link,
+                    url: (string) $job->link,
+                    title: (string) $job->title,
+                    location: (string) $job->remoteStatus === 'fully'
+                        ? 'Remote'.($places !== '' ? ': '.$places : '')
+                        : $places,
+                    tags: array_values(array_filter([(string) $details->department, (string) $details->role])),
+                    description: (string) $job->description,
+                    postedAt: (string) $job->pubDate ?: null,
+                );
+            });
+    }
+
+    /** Rippling's careers-page API (list only, so no description). A job is repeated once per location. */
+    private function rippling(Company $company, string $slug): Collection
+    {
+        return collect($this->json("https://ats.rippling.com/api/v2/board/{$slug}/jobs", ['page' => 0, 'pageSize' => 100])['items'] ?? [])
+            ->groupBy('id')
+            ->map(fn (Collection $copies, string $id) => $this->job(
+                company: $company,
+                id: $id,
+                url: $copies->first()['url'],
+                title: $copies->first()['name'],
+                location: $copies->pluck('locations')->flatten(1)->pluck('name')->filter()->map(fn (string $name) => trim($name))->unique()->implode(' / '),
+                tags: array_values(array_filter([$copies->first()['department']['name'] ?? null])),
+                description: null,
+                postedAt: null,
+            ))
+            ->values();
     }
 
     /** @param  array<string, mixed>  $query */

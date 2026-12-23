@@ -68,6 +68,7 @@ class JobScreener
             - language: the role requires or prefers any spoken language other than English or
               Serbian, including as "nice to have" or "a plus" (Russian, Ukrainian, German, Polish,
               French, Spanish, Portuguese…). iGaming companies often want Russian: check carefully.
+              A posting written in another language also counts, unless it says English is enough.
             - location: the role is on-site or hybrid outside Belgrade. That is the ONLY location
               reason to reject. Any fully remote role passes, even if it says "US based", "UK only",
               "EU only" or names time zones: the candidate applies anyway and lets the employer

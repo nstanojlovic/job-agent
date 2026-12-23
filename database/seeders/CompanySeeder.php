@@ -7,7 +7,8 @@ use Illuminate\Database\Seeder;
 use SplFileObject;
 
 /**
- * Seeds the Companies section from database/seeders/data/igaming-companies.csv.
+ * Seeds the Companies section from the CSVs in database/seeders/data:
+ * iGaming / affiliate companies, and direct WordPress / PHP employers.
  *
  * Safe to run again after the CSV grows: companies are matched by name,
  * new ones are added, and existing ones only get fields that are still
@@ -24,14 +25,27 @@ class CompanySeeder extends Seeder
         'careers_board', 'careers_board_slug', 'about',
     ];
 
+    private const FILES = ['igaming-companies.csv', 'php-companies.csv'];
+
+    private int $created = 0;
+
+    private int $updated = 0;
+
     public function run(): void
     {
-        $file = new SplFileObject(database_path('seeders/data/igaming-companies.csv'));
+        foreach (self::FILES as $file) {
+            $this->import(database_path('seeders/data/'.$file));
+        }
+
+        $this->command?->info("Companies: {$this->created} added, {$this->updated} updated.");
+    }
+
+    private function import(string $path): void
+    {
+        $file = new SplFileObject($path);
         $file->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY | SplFileObject::READ_AHEAD);
 
         $header = null;
-        $created = 0;
-        $updated = 0;
 
         foreach ($file as $row) {
             if ($header === null) {
@@ -55,10 +69,8 @@ class CompanySeeder extends Seeder
                 continue;
             }
 
-            $company->exists ? $updated++ : $created++;
+            $company->exists ? $this->updated++ : $this->created++;
             $company->save();
         }
-
-        $this->command?->info("Companies: {$created} added, {$updated} updated.");
     }
 }

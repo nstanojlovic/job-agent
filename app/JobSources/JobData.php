@@ -18,6 +18,7 @@ final readonly class JobData
         public array $tags = [],
         public ?string $description = null,
         public ?CarbonImmutable $postedAt = null,
+        public ?CarbonImmutable $applyBy = null,
     ) {}
 
     public function toAttributes(): array
@@ -31,6 +32,7 @@ final readonly class JobData
             'tags' => $this->tags,
             'description' => $this->description,
             'posted_at' => $this->postedAt,
+            'apply_by' => $this->applyBy,
         ];
     }
 }

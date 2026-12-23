@@ -5,6 +5,10 @@ use App\JobSources\JustJoinItSource;
 use App\Models\JobListing;
 use Illuminate\Support\Facades\Http;
 
+beforeEach(function () {
+    config(['jobagent.justjoinit' => ['listings' => ['https://justjoin.it/job-offers/remote/php'], 'delay_ms' => 0]]);
+});
+
 /** Wraps a flight payload the way Next.js does: split across several push() scripts. */
 function nextPage(string $payload): string
 {
@@ -58,12 +62,18 @@ it('reads remote offers from the listing and details from the offer page', funct
             justJoinOffer(['guid' => 'guid-3', 'slug' => 'old-job', 'publishedAt' => now()->subDays(60)->toIso8601String()]),
         ])),
         'justjoin.it/job-offer/acme-wordpress-developer-warszawa-php' => Http::response(offerPage(
-            [...$offer, 'countryCode' => 'PL', 'languages' => [['code' => 'pl', 'level' => 'c1']]],
+            [
+                ...$offer,
+                'countryCode' => 'PL',
+                'languages' => [['code' => 'pl', 'level' => 'c1']],
+                'expiredAt' => '2027-01-14T22:59:59.999999Z',
+                // Offer pages have objects where the listing has plain names.
+                'requiredSkills' => [['id' => 'WordPress', 'name' => 'WordPress', 'level' => 4], ['id' => 'PHP', 'name' => 'PHP', 'level' => 3]],
+                'niceToHaveSkills' => [['id' => 'React', 'name' => 'React', 'level' => 2]],
+            ],
             $body,
         )),
     ]);
-
-    config(['jobagent.justjoinit.delay_ms' => 0]);
 
     $jobs = (new JustJoinItSource)->fetch();
 
@@ -78,6 +88,7 @@ it('reads remote offers from the listing and details from the offer page', funct
         ->and($job->location)->toBe('Remote (office: Warszawa, PL)')
         ->and($job->salary)->toBe('15,000–18,000 PLN / month (b2b)')
         ->and($job->tags)->toBe(['WordPress', 'PHP', 'React'])
+        ->and($job->applyBy->toDateString())->toBe('2027-01-14')
         ->and($job->description)->toBe('<p>Required languages (justjoin.it): pl c1</p>'.$body);
 });
 

@@ -92,7 +92,7 @@
 
         <div class="hero-grid">
             <p class="lede">
-                Every morning it collects WordPress and PHP jobs from four boards, has Claude throw out
+                Every morning it collects WordPress and PHP jobs from job boards and company career pages, has Claude throw out
                 agencies, language barriers and roles I can’t take from Belgrade, and scores whatever survives.
             </p>
 
@@ -172,7 +172,7 @@
         <ol class="steps">
             <li>
                 <h3>Collect</h3>
-                <p>A scheduled Laravel command pulls new postings from Remotive, RemoteOK, We Work Remotely and jobs.wordpress.net.</p>
+                <p>A scheduled Laravel command pulls new postings from ten job boards, including Himalayas, Just Join IT, LaraJobs and jobs.wordpress.net, and reads company career pages directly.</p>
             </li>
             <li>
                 <h3>Pre-filter</h3>

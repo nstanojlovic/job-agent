@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\JobStatus;
 use App\JobSources\CompanyBoardsSource;
+use App\JobSources\DouSource;
 use App\JobSources\HimalayasSource;
 use App\JobSources\JobData;
 use App\JobSources\JobicySource;
@@ -13,6 +14,7 @@ use App\JobSources\LaraJobsSource;
 use App\JobSources\RemoteOkSource;
 use App\JobSources\RemotiveSource;
 use App\JobSources\RssSource;
+use App\JobSources\WebSearchSource;
 use App\Models\JobListing;
 use App\Services\JobScreener;
 use Illuminate\Console\Command;
@@ -23,7 +25,7 @@ class FetchJobs extends Command
 {
     protected $signature = 'jobs:fetch
         {--no-ai : Only collect jobs, skip Claude screening}
-        {--limit=100 : Max number of jobs to screen in one run}';
+        {--limit=200 : Max number of jobs to screen in one run}';
 
     protected $description = 'Collect new WordPress/PHP jobs from all sources and screen them with Claude';
 
@@ -109,29 +111,41 @@ class FetchJobs extends Command
     {
         $feeds = config('jobagent.feeds');
 
-        return [
+        $sources = [
             new RemotiveSource,
             new RemoteOkSource,
-            new RssSource('weworkremotely', $feeds['weworkremotely'], titleHasCompany: true),
+            // Titles look like "Company Name: Job Title".
+            new RssSource('weworkremotely', $feeds['weworkremotely'], '/^(?<company>.+?): (?<title>.+)$/u'),
             new RssSource('wordpress-jobs', $feeds['wordpress-jobs']),
+            // Titles look like "Job Title at Company Name"; the board only lists work-from-anywhere jobs.
+            new RssSource('realworkfromanywhere', $feeds['realworkfromanywhere'], '/^(?<title>.+) at (?<company>.+)$/u', 'Remote (worldwide)'),
             new JustJoinItSource,
             new LaraJobsSource,
             new HimalayasSource,
             new JobicySource,
+            new DouSource,
             new CompanyBoardsSource,
         ];
+
+        // Costs API credit, so it's opt-in. Runs last: whatever the boards already found is skipped.
+        if (config('jobagent.web_search.enabled')) {
+            $sources[] = app(WebSearchSource::class);
+        }
+
+        return $sources;
     }
 
     /**
      * Company keys to drop outright: known agencies from config, plus every company
-     * where I already marked a role Skipped or Rejected (e.g. SOFTSWISS wanted Russian).
+     * that rejected me. Skipping a role only drops that role (see shouldSkip), so a
+     * company's next WordPress opening still comes through.
      *
      * @return array<string, true>
      */
     private function blockedCompanyKeys(): array
     {
         return collect(config('jobagent.blocked_companies', []))
-            ->merge(JobListing::whereIn('status', JobStatus::closed())->pluck('company'))
+            ->merge(JobListing::where('status', JobStatus::Rejected)->pluck('company'))
             ->map(fn (?string $company) => JobListing::companyKey($company))
             ->filter()
             ->mapWithKeys(fn (string $key) => [$key => true])
@@ -170,10 +184,12 @@ class FetchJobs extends Command
     {
         // A posting still on a company's own careers page is still open, however old.
         if ($job->source === 'company-boards') {
-            return Str::contains(Str::lower($job->title), [
-                ...config('jobagent.keywords'),
-                ...config('jobagent.company_boards.extra_title_keywords', []),
-            ]);
+            return $this->isRelevantCompanyJob($job);
+        }
+
+        // Claude picked these against my profile already.
+        if ($job->source === 'web-search') {
+            return true;
         }
 
         if ($job->postedAt && $job->postedAt->lt(now()->subDays(config('jobagent.max_age_days')))) {
@@ -188,6 +204,24 @@ class FetchJobs extends Command
         $haystack = Str::lower($job->title.' '.implode(' ', $job->tags).' ');
 
         return Str::contains($haystack, config('jobagent.keywords'))
-            || Str::contains(Str::lower((string) $job->description), 'wordpress');
+            || Str::contains(Str::lower((string) $job->description), config('jobagent.description_keywords'));
+    }
+
+    /**
+     * Career boards list every department, so the title has to look right. A generic
+     * title ("Backend Developer") also needs PHP or WordPress in the description, when
+     * the board gives us one, which keeps .NET and Java roles away from Claude.
+     */
+    private function isRelevantCompanyJob(JobData $job): bool
+    {
+        $title = Str::lower($job->title).' ';
+
+        if (Str::contains($title, [...config('jobagent.keywords'), ...config('jobagent.company_boards.title_keywords')])) {
+            return true;
+        }
+
+        return Str::contains($title, config('jobagent.company_boards.generic_title_keywords'))
+            && (blank($job->description)
+                || Str::contains(Str::lower($job->description), ['php', ...config('jobagent.description_keywords')]));
     }
 }

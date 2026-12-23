@@ -49,7 +49,7 @@ it('reads Greenhouse EU, Lever, Workable, Recruitee, Ashby and SmartRecruiters b
     Company::factory()->onBoard(CareersBoard::SmartRecruiters, 'sr-co')->create();
 
     Http::fake([
-        'boards-api.eu.greenhouse.io/v1/boards/eu-co/jobs*' => Http::response(['jobs' => [
+        'boards-api.greenhouse.io/v1/boards/eu-co/jobs*' => Http::response(['jobs' => [
             ['id' => 1, 'title' => 'Web Developer', 'absolute_url' => 'https://job-boards.eu.greenhouse.io/eu-co/jobs/1'],
         ]]),
         'api.lever.co/v0/postings/lever-co*' => Http::response([[
@@ -139,6 +139,8 @@ it('keeps old but still open company jobs and filters them on the job title', fu
     Http::fake([
         'boards-api.greenhouse.io/*' => Http::response(['jobs' => [
             ['id' => 1, 'title' => 'Web Developer', 'absolute_url' => 'https://gh.test/1', 'first_published' => now()->subMonths(4)->toIso8601String()],
+            ['id' => 3, 'title' => 'Senior Backend Developer', 'absolute_url' => 'https://gh.test/3', 'content' => 'C# and .NET'],
+            ['id' => 4, 'title' => 'Backend Developer', 'absolute_url' => 'https://gh.test/4', 'content' => 'PHP 8 and MySQL'],
             ['id' => 2, 'title' => 'VIP Manager', 'absolute_url' => 'https://gh.test/2', 'content' => 'Our sites run on WordPress'],
         ]]),
         // Every other source returns nothing useful; a failing source is skipped.
@@ -147,6 +149,49 @@ it('keeps old but still open company jobs and filters them on the job title', fu
 
     $this->artisan('jobs:fetch', ['--no-ai' => true])->assertSuccessful();
 
-    expect(JobListing::where('source', 'company-boards')->pluck('title')->all())->toBe(['Web Developer'])
-        ->and(JobListing::where('source', 'company-boards')->sole()->company)->toBe('Acme Casino');
+    expect(JobListing::where('source', 'company-boards')->pluck('title')->all())->toBe(['Web Developer', 'Backend Developer'])
+        ->and(JobListing::where('source', 'company-boards')->first()->company)->toBe('Acme Casino');
+});
+
+it('reads Teamtailor and Rippling boards', function () {
+    Company::factory()->onBoard(CareersBoard::Teamtailor, 'tt-co')->create();
+    Company::factory()->onBoard(CareersBoard::Rippling, 'rp-co')->create();
+
+    $ripplingJob = fn (string $place) => [
+        'id' => 'r1', 'name' => 'Software Engineer', 'url' => 'https://ats.rippling.com/rp-co/jobs/r1',
+        'department' => ['name' => 'Engineering'], 'locations' => [['name' => $place]],
+    ];
+
+    Http::fake([
+        'tt-co.teamtailor.com/jobs.rss' => Http::response(<<<'XML'
+            <?xml version="1.0" encoding="UTF-8"?>
+            <rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+              <channel>
+                <title>Careers</title>
+                <item>
+                  <title>WordPress Developer</title>
+                  <description>&lt;p&gt;WPML and Core Web Vitals&lt;/p&gt;</description>
+                  <pubDate>Mon, 21 Dec 2026 12:06:59 +0100</pubDate>
+                  <link>https://tt-co.teamtailor.com/jobs/1-wordpress-developer</link>
+                  <remoteStatus>fully</remoteStatus>
+                  <guid>guid-1</guid>
+                  <tt:locations><tt:location><tt:city>Amsterdam</tt:city><tt:country>Netherlands</tt:country></tt:location></tt:locations>
+                  <tt:department>Tech</tt:department>
+                </item>
+              </channel>
+            </rss>
+            XML),
+        'ats.rippling.com/api/v2/board/rp-co/jobs*' => Http::response(['items' => [
+            $ripplingJob('Remote (Canada)'), $ripplingJob('Remote (Serbia)'),
+        ]]),
+    ]);
+
+    $jobs = (new CompanyBoardsSource)->fetch()->keyBy('title');
+
+    expect($jobs)->toHaveCount(2)
+        ->and($jobs['WordPress Developer']->location)->toBe('Remote: Amsterdam, Netherlands')
+        ->and($jobs['WordPress Developer']->description)->toBe('<p>WPML and Core Web Vitals</p>')
+        ->and($jobs['WordPress Developer']->tags)->toBe(['Tech'])
+        ->and($jobs['WordPress Developer']->postedAt->toDateString())->toBe('2026-12-21')
+        ->and($jobs['Software Engineer']->location)->toBe('Remote (Canada) / Remote (Serbia)');
 });

@@ -63,13 +63,27 @@ class JustJoinItSource implements JobSource
             company: $offer['companyName'] ?? null,
             location: $this->location($offer),
             salary: $this->salary($offer['employmentTypes'] ?? []),
-            tags: array_values(array_unique([
-                ...($offer['requiredSkills'] ?? []),
-                ...($offer['niceToHaveSkills'] ?? []),
-            ])),
+            tags: $this->skills($offer),
             description: $this->description($offer, $details['body'] ?? null),
             postedAt: CarbonImmutable::parse($offer['publishedAt']),
+            applyBy: isset($offer['expiredAt']) ? CarbonImmutable::parse($offer['expiredAt']) : null,
         );
+    }
+
+    /**
+     * Listing pages have skills as plain names, offer pages as objects ({id, name, level, group}).
+     *
+     * @param  array<string, mixed>  $offer
+     * @return list<string>
+     */
+    private function skills(array $offer): array
+    {
+        return collect([...($offer['requiredSkills'] ?? []), ...($offer['niceToHaveSkills'] ?? [])])
+            ->map(fn ($skill) => is_array($skill) ? ($skill['name'] ?? null) : $skill)
+            ->filter(fn ($skill) => is_string($skill) && $skill !== '')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**

@@ -19,6 +19,8 @@ enum CareersBoard: string implements HasLabel
     case Ashby = 'ashby';
     case Recruitee = 'recruitee';
     case Personio = 'personio';
+    case Teamtailor = 'teamtailor';
+    case Rippling = 'rippling';
 
     public function getLabel(): string
     {
@@ -41,6 +43,8 @@ enum CareersBoard: string implements HasLabel
             self::Ashby => 'jobs.ashbyhq.com/{slug}',
             self::Recruitee => '{slug}.recruitee.com',
             self::Personio => '{slug}.jobs.personio.de (or .com)',
+            self::Teamtailor => '{slug}.teamtailor.com',
+            self::Rippling => 'ats.rippling.com/{slug}/jobs',
         };
     }
 }

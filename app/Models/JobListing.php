@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AiVerdict;
 use App\Enums\JobFit;
+use App\Enums\JobRegion;
 use App\Enums\JobStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -27,6 +28,9 @@ class JobListing extends Model
         'larajobs' => 'LaraJobs',
         'himalayas' => 'Himalayas',
         'jobicy' => 'Jobicy',
+        'realworkfromanywhere' => 'Real Work From Anywhere',
+        'dou' => 'DOU',
+        'web-search' => 'Web search',
         'company-boards' => 'Company careers',
     ];
 
@@ -114,6 +118,23 @@ class JobListing extends Model
     public function scopeUnscored(Builder $query): Builder
     {
         return $query->whereNull('ai_scored_at')->where('added_manually', false);
+    }
+
+    /**
+     * Jobs worth showing me: Claude called them a match, I added them myself, or I've
+     * already acted on them. Leaves out rejects and jobs Claude hasn't read yet.
+     */
+    public function scopeSuitsMe(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('ai_verdict', AiVerdict::Match)
+            ->orWhere('added_manually', true)
+            ->orWhereNotIn('status', [JobStatus::New, JobStatus::Hidden]));
+    }
+
+    public function region(): JobRegion
+    {
+        return JobRegion::fromLocation($this->location);
     }
 
     public function sourceLabel(): string

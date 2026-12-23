@@ -18,6 +18,8 @@ function fakeSources(array $remotiveJobs): void
         'larajobs.com/*' => Http::response($emptyRss),
         'himalayas.app/*' => Http::response(['jobs' => []]),
         'jobicy.com/*' => Http::response(['jobs' => []]),
+        'jobs.dou.ua/*' => Http::response($emptyRss),
+        'www.realworkfromanywhere.com/*' => Http::response($emptyRss),
     ]);
 }
 
@@ -35,7 +37,7 @@ function remotiveJob(int $id, string $company, string $title): array
     ];
 }
 
-it('skips jobs already tracked, from blocked agencies, or from companies I skipped', function () {
+it('skips jobs already tracked, from blocked agencies, or from companies that rejected me', function () {
     JobListing::create([
         'source' => 'Himalayas', 'external_id' => 'tracker:1', 'added_manually' => true,
         'company' => 'Acme Web', 'title' => 'WordPress Developer', 'status' => JobStatus::Applied,
@@ -66,4 +68,20 @@ it('never sends manual or imported jobs to the screener', function () {
     ]);
 
     expect(JobListing::unscored()->count())->toBe(0);
+});
+
+it('still collects other roles from a company where I skipped one', function () {
+    JobListing::create([
+        'source' => 'Tracker', 'external_id' => 'tracker:1', 'added_manually' => true,
+        'company' => 'Better Collective', 'title' => 'Technical SEO Specialist', 'status' => JobStatus::Skipped,
+    ]);
+
+    fakeSources([
+        remotiveJob(1, 'Better Collective', 'Technical SEO Specialist'),
+        remotiveJob(2, 'Better Collective', 'Senior WordPress Developer'),
+    ]);
+
+    $this->artisan('jobs:fetch', ['--no-ai' => true])->assertSuccessful();
+
+    expect(JobListing::where('source', 'remotive')->pluck('title')->all())->toBe(['Senior WordPress Developer']);
 });

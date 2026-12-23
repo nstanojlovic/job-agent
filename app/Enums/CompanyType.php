@@ -5,7 +5,7 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-/** What kind of iGaming / affiliate business a company is. */
+/** What kind of business a company is: iGaming / affiliate, or a direct WordPress / PHP employer. */
 enum CompanyType: string implements HasColor, HasLabel
 {
     /** Runs casinos or sportsbooks under its own brands. */
@@ -17,12 +17,20 @@ enum CompanyType: string implements HasColor, HasLabel
     /** B2B: platforms, game studios, sportsbook tech, payments, CRM. */
     case Supplier = 'supplier';
 
+    /** Product company outside iGaming that builds with WordPress or PHP. */
+    case Product = 'product';
+
+    /** Web agency that builds client sites with its own team. */
+    case Studio = 'studio';
+
     public function getLabel(): string
     {
         return match ($this) {
             self::Operator => 'Operator',
             self::Affiliate => 'Affiliate',
             self::Supplier => 'B2B supplier',
+            self::Product => 'Product company',
+            self::Studio => 'Web agency',
         };
     }
 
@@ -31,7 +39,7 @@ enum CompanyType: string implements HasColor, HasLabel
         return match ($this) {
             self::Operator => 'info',
             self::Affiliate => 'success',
-            self::Supplier => 'gray',
+            self::Supplier, self::Product, self::Studio => 'gray',
         };
     }
 }
